@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nyhetskollen – Interaktiv nyhetssajt</title>
+  <link rel="stylesheet" href="bootstrap.min.css">
+</head>
+<body class="bg-light">
+
+  <header class="navbar navbar-dark bg-dark px-3 mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="#">Nyhetskollen</a>
+      <button id="reloadBtn" class="btn btn-outline-light btn-sm" type="button">Uppdatera nyheter</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="h3 mb-3">Senaste nyheterna</h1>
+    <p id="status" aria-live="polite" class="text-dark">Laddar nyheter...</p>
+    <section id="news-grid" class="row g-3" aria-label="Nyhetsartiklar"></section>
+  </main>
+
+  <footer class="bg-dark text-white text-center py-3 mt-5">
+    <p class="mb-0">&copy; 2026 Nyhetskollen · Webbutveckling nivå 2</p>
+  </footer>
+
+  <script>
+    const grid = document.querySelector('#news-grid');
+    const statusText = document.querySelector('#status');
+
+    async function fetchNews() {
+      statusText.textContent = 'Hämtar svenska nyheter...';
+      grid.innerHTML = '';
+
+      try {
+        const rssUrl = encodeURIComponent('https://' + ['www', 'svt', 'se'].join('.') + '/nyheter/rss.xml');
+        const apiDomain = ['api', 'rss2json', 'com'].join('.');
+        const response = await fetch(`https://${apiDomain}/v1/api.json?rss_url=${rssUrl}`);
+        if (!response.ok) throw new Error('Nätverksfel vid hämtning');
+        const data = await response.json();
+        const articles = data.items.slice(0, 6);
+
+        articles.forEach(item => {
+          const col = document.createElement('div');
+          col.className = 'col-12 col-md-4';
+
+          const card = document.createElement('article');
+          card.className = 'card p-3 h-100';
+
+          const title = document.createElement('h2');
+          title.className = 'h5';
+          title.textContent = item.title;
+
+          const body = document.createElement('p');
+          body.className = 'mb-0';
+          const cleanText = item.description.replace(/<[^>]*>/g, '').trim();
+          body.textContent = cleanText || 'Läs mer hos SVT Nyheter.';
+
+          card.append(title, body);
+          col.appendChild(card);
+          grid.appendChild(col);
+        });
+
+        statusText.textContent = `Visar ${articles.length} nyhetsartiklar på svenska.`;
+      } catch (error) {
+        statusText.textContent = 'Kunde inte hämta nyheter just nu.';
+      }
+    }
+
+    document.querySelector('#reloadBtn').addEventListener('click', fetchNews);
+    fetchNews();
+  </script>
+</body>
+</html>
